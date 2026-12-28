@@ -1,5 +1,7 @@
 package com.study.jpaTutorial.jpaTutorial.controllers;
 
+import com.study.jpaTutorial.jpaTutorial.DTO.CProduct;
+import com.study.jpaTutorial.jpaTutorial.DTO.IProduct;
 import com.study.jpaTutorial.jpaTutorial.entities.Product;
 import com.study.jpaTutorial.jpaTutorial.repositories.ProductRepository;
 import org.springframework.data.domain.Page;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,8 +30,8 @@ public class ProductController {
 
     @GetMapping
     public List<Product> getProduct(
-            @RequestParam String sortBy,
-            @RequestParam Integer PageNumber) {
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "0") Integer PageNumber) {
         List<Product> x = productRepository.findAll(); //return all product
 
 
@@ -61,13 +64,59 @@ public class ProductController {
         - Pageable pageable = PageRequest.of(PageNumber, PAGE_SIZE);
         - Pageable pageable = PageRequest.of(PageNumber, PAGE_SIZE, sort)
         */
-
         Pageable pageable = PageRequest.of(PageNumber, PAGE_SIZE, sort);
         Page<Product> p1 = productRepository.findAll(pageable);
 
 
 
         return p1.getContent();
+    }
+
+
+
+    //:::: P R O J E C T I O N ::::
+    //there are two ways to implement projection
+    //1- using interface (clean code but use for read only)
+    @GetMapping(path = "/projection")
+    public List<IProduct> getProductWithProjection(
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "0") Integer PageNumber
+    ){
+
+        //EX: Get only id, title, price from all entries in table
+        List<IProduct> p1 = productRepository.fetchIdTitlePriceOnly();
+
+        //Ex: with sort and page and projection
+        Sort sort = Sort.by(Sort.Order.desc(sortBy));
+        Pageable pageable = PageRequest.of(PageNumber, PAGE_SIZE, sort);
+        Page<IProduct> p2 = productRepository.fetchIdTitlePriceOnlyWithPage(pageable);
+
+
+        return p2.getContent();
+    }
+
+
+    @GetMapping(path = "/projectionClass")
+    public List<CProduct> getProductWithProjectionUsingClass(
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "0") Integer PageNumber
+    ){
+
+        //EX: Get only id, title from all entries in table
+        List<CProduct> p1 = productRepository.fetchIdTitleOnly();
+
+        //Ex: with sort and page and projection
+        Sort sort = Sort.by(Sort.Order.desc(sortBy));
+        Pageable pageable = PageRequest.of(PageNumber, PAGE_SIZE, sort);
+        Page<CProduct> p2 = productRepository.fetchIdTitleOnlyWithPage(pageable);
+
+        //EX: update title
+        int updatedRows = productRepository.updateById(BigDecimal.valueOf(18), Long.valueOf(3));
+        System.out.println(updatedRows);
+
+
+        return p2.getContent();
+
     }
 
 }
